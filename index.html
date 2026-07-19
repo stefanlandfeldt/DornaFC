@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dorna FC Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B2818; --card:#14402A; --card-hi:#1B5236;
+    --yellow:#FFD34D; --white:#FFFFFF; --cyan:#5CE8C7;
+    --green:#4ADE80; --red:#FF6B6B; --ink:#FFFFFF; --ink-dim:#9CCDB4;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0; height:100%;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:'Baloo 2', ui-rounded, system-ui, sans-serif;
+    display:flex; flex-direction:column; align-items:center;
+    min-height:100dvh; overflow-y:auto;
+  }
+  #app{width:100%; max-width:460px; min-height:100dvh; display:flex; flex-direction:column; padding:14px;}
+  .btn{font-family:inherit; font-weight:800; border:none; border-radius:18px; cursor:pointer; color:#0B2818; transition:transform .08s;}
+  .btn:active{transform:scale(.95);}
+  .big-btn{width:100%; padding:16px; font-size:24px; background:var(--yellow); box-shadow:0 6px 0 #B8912A; margin-top:10px;}
+  .title{font-size:42px; font-weight:800; line-height:1.05; text-align:center; margin:8px 0 4px; color:var(--yellow); text-shadow:0 4px 0 rgba(0,0,0,.35);}
+  .subtitle{text-align:center; color:var(--ink-dim); font-size:16px; margin:0 0 16px;}
+  .screen{flex:1; display:flex; flex-direction:column; justify-content:center;}
+  .hidden{display:none !important;}
+  .ball{font-size:60px; text-align:center;}
+
+  /* start */
+  #name{
+    width:100%; padding:14px; font-size:20px; font-family:inherit; font-weight:700;
+    border:none; border-radius:14px; background:var(--card-hi); color:var(--ink);
+    text-align:center; outline:none; margin-bottom:10px; user-select:text;
+  }
+  #name::placeholder{color:var(--ink-dim);}
+  .mode-row{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .mode{padding:12px 6px; font-size:16px; background:var(--card); color:var(--ink); box-shadow:0 4px 0 #082015; border-radius:16px; line-height:1.2;}
+  .mode small{display:block; font-size:12px; color:var(--ink-dim); font-weight:700;}
+  .mode.sel{background:var(--cyan); color:#0B2818; box-shadow:0 4px 0 #1E9B8B;}
+  .mode.sel small{color:#0B2818;}
+
+  /* game */
+  #topbar{display:flex; justify-content:space-between; font-size:18px; font-weight:700; margin-bottom:8px;}
+  #qnum{color:var(--ink-dim);} #streak{color:var(--yellow);} #score{color:var(--cyan);}
+  #timebar-wrap{height:12px; background:var(--card); border-radius:8px; overflow:hidden; margin-bottom:12px;}
+  #timebar{height:100%; width:100%; background:var(--cyan); border-radius:8px;}
+  #qcard{
+    background:var(--card); border-radius:22px; padding:22px 18px; text-align:center;
+    font-size:24px; font-weight:800; margin-bottom:14px; min-height:120px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 0 #082015;
+  }
+  #qcard.pop{animation:pop .18s ease-out;}
+  @keyframes pop{0%{transform:scale(.9);}100%{transform:scale(1);}}
+  #opts{display:grid; grid-template-columns:1fr; gap:10px;}
+  .opt{padding:15px 12px; font-size:20px; background:var(--card-hi); color:var(--ink); box-shadow:0 5px 0 #0C2E1D; border-radius:16px; text-align:center;}
+  .opt.right{background:var(--green); color:#0B3B1E; box-shadow:0 5px 0 #1F7A44;}
+  .opt.wrong{background:var(--red); color:#5B1010; box-shadow:0 5px 0 #A33; animation:shake .3s;}
+  @keyframes shake{25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+  @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+
+  /* results / leaderboard */
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0;}
+  .stat{background:var(--card); border-radius:18px; padding:14px; text-align:center;}
+  .stat .n{font-size:32px; font-weight:800; color:var(--cyan);}
+  .stat .l{font-size:13px; color:var(--ink-dim);}
+  .panel{background:var(--card); border-radius:18px; padding:14px 16px; margin:14px 0;}
+  .panel h3{margin:0 0 10px; font-size:15px; color:var(--yellow); letter-spacing:.06em;}
+  .lb-row{display:flex; justify-content:space-between; font-size:19px; font-weight:700; padding:5px 0;}
+  .lb-row .who{color:var(--ink);} .lb-row .pts{color:var(--cyan);}
+  .lb-row.me{color:var(--yellow);} .lb-row.me .who,.lb-row.me .pts{color:var(--yellow);}
+  .newbest{text-align:center; font-size:21px; color:var(--yellow); font-weight:800; min-height:26px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- START -->
+  <div id="start" class="screen">
+    <div class="ball">⚽</div>
+    <h1 class="title">Dorna FC<br>Quiz</h1>
+    <p class="subtitle">Samma frågor för alla. Snabba svar = fler poäng!</p>
+    <input id="name" maxlength="14" placeholder="Skriv ditt namn...">
+    <div class="mode-row">
+      <button class="btn mode sel" data-n="50">⚽ HALVLEK<small>50 frågor</small></button>
+      <button class="btn mode" data-n="100">🏆 HEL MATCH<small>100 frågor</small></button>
+    </div>
+    <button id="go" class="btn big-btn">AVSPARK! ⚽</button>
+    <div class="panel" id="home-lb">
+      <h3 id="home-lb-title">🏆 TOPPLISTA — HALVLEK (den här enheten)</h3>
+      <div id="home-lb-list"></div>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="game" class="screen hidden" style="justify-content:flex-start; padding-top:6px;">
+    <div id="topbar">
+      <span id="qnum">1/50</span>
+      <span id="streak">🔥 0</span>
+      <span id="score">⭐ 0</span>
+    </div>
+    <div id="timebar-wrap"><div id="timebar"></div></div>
+    <div id="qcard"></div>
+    <div id="opts"></div>
+  </div>
+
+  <!-- END -->
+  <div id="end" class="screen hidden">
+    <h1 class="title" style="font-size:34px;">Slutsignal! 🎉</h1>
+    <div class="newbest" id="newbest"></div>
+    <div class="stat-grid">
+      <div class="stat"><div class="n" id="r-score">0</div><div class="l">POÄNG</div></div>
+      <div class="stat"><div class="n" id="r-correct">0/50</div><div class="l">RÄTT</div></div>
+    </div>
+    <div class="panel">
+      <h3 id="end-lb-title">🏆 TOPPLISTA — HALVLEK (den här enheten)</h3>
+      <div id="end-lb-list"></div>
+    </div>
+    <button id="again" class="btn big-btn">SPELA IGEN ⚽</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     100 frågor i fast ordning — samma för alla.
+     q: fråga, o: svarsalternativ (2 eller 4 st), a: index för rätt svar (0 = första)
+     Fråga 1–50 = HALVLEK. Fråga 51–100 = andra halvlek i HEL MATCH.
+     ============================================================ */
+  const QUESTIONS = [
+    /* ---------- HALVLEK: fråga 1–50 ---------- */
+    {q:"Hur många spelare har ett lag på planen?", o:["9","10","11","12"], a:2},
+    {q:"Hur många meter från målet ligger straffpunkten?", o:["7 m","9 m","11 m","16 m"], a:2},
+    {q:"Vem har vunnit flest Ballon d'Or?", o:["Cristiano Ronaldo","Lionel Messi","Zlatan Ibrahimović","Neymar"], a:1},
+    {q:"Vilket land har vunnit flest VM?", o:["Tyskland","Argentina","Italien","Brasilien"], a:3},
+    {q:"Vem vann VM 2022?", o:["Frankrike","Argentina","Brasilien","England"], a:1},
+    {q:"Vilket land kommer Lionel Messi från?", o:["Spanien","Brasilien","Argentina","Portugal"], a:2},
+    {q:"Vilket land kommer Cristiano Ronaldo från?", o:["Spanien","Portugal","Brasilien","Italien"], a:1},
+    {q:"Vilket land kommer Erling Haaland från?", o:["Sverige","Danmark","Norge","Tyskland"], a:2},
+    {q:"Vilket land kommer Zlatan Ibrahimović från?", o:["Sverige","Norge","Kroatien","Bosnien"], a:0},
+    {q:"Vilket land kommer Kylian Mbappé från?", o:["Belgien","Frankrike","Senegal","Spanien"], a:1},
+    {q:"Hur många minuter är en vanlig fotbollsmatch?", o:["60","80","90","120"], a:2},
+    {q:"Vilken färg har kortet när en spelare blir utvisad?", o:["Gult","Rött","Blått","Svart"], a:1},
+    {q:"Camp Nou är hemmaarena för vilken klubb?", o:["Real Madrid","FC Barcelona","Atlético Madrid","Valencia"], a:1},
+    {q:"Vilken spelare kallas CR7?", o:["Cristiano Ronaldo","Ronaldinho","Casemiro","Rodri"], a:0},
+    {q:"Hur många poäng får man för en vinst i ligan?", o:["1","2","3","5"], a:2},
+    {q:"Vem får ta bollen med händerna i straffområdet?", o:["Kaptenen","Anfallaren","Målvakten","Backen"], a:2},
+    {q:"Att göra 3 mål i samma match kallas...", o:["Trippel","Hattrick","Målregn","Trekick"], a:1},
+    {q:"Vilket land vann EM 2024?", o:["England","Frankrike","Spanien","Italien"], a:2},
+    {q:"Vilken klubb har vunnit flest Champions League-titlar?", o:["Barcelona","Bayern München","Liverpool","Real Madrid"], a:3},
+    {q:"I vilket land spelar Manchester United?", o:["Skottland","England","Irland","Wales"], a:1},
+    {q:"Legendaren Pelé spelade för vilket land?", o:["Argentina","Portugal","Brasilien","Mexiko"], a:2},
+    {q:"Diego Maradona spelade för vilket land?", o:["Argentina","Brasilien","Uruguay","Chile"], a:0},
+    {q:"Vilken av dessa spelare är målvakt?", o:["Alisson","Messi","Haaland","Mbappé"], a:0},
+    {q:"Hur många halvlekar har en fotbollsmatch?", o:["1","2","3","4"], a:1},
+    {q:"När bollen går över sidlinjen blir det...", o:["Hörna","Inspark","Inkast","Straff"], a:2},
+    {q:"Vilket land kommer Neymar från?", o:["Portugal","Brasilien","Spanien","Colombia"], a:1},
+    {q:"Allianz Arena är hemmaarena för vilken klubb?", o:["Borussia Dortmund","Bayern München","Juventus","PSG"], a:1},
+    {q:"Vem har gjort flest mål i VM-historien?", o:["Pelé","Ronaldo","Miroslav Klose","Messi"], a:2},
+    {q:"Vad är en 'tunnel'?", o:["Ett nickmål","Bollen mellan benen på motståndaren","Ett långskott","En glidtackling"], a:1},
+    {q:"Vilket land arrangerade VM 2022?", o:["Ryssland","USA","Qatar","Japan"], a:2},
+    {q:"Vilket land kommer Mohamed Salah från?", o:["Marocko","Egypten","Nigeria","Tunisien"], a:1},
+    {q:"I vilken engelsk klubb blev Salah superstjärna?", o:["Arsenal","Chelsea","Liverpool","Manchester City"], a:2},
+    {q:"Vad hjälper VAR domaren med?", o:["Titta på videorepriser","Ta tid på matchen","Räkna hörnor","Välja boll"], a:0},
+    {q:"Hur många VM har Messi vunnit?", o:["0","1","2","3"], a:1},
+    {q:"Var på planen spelar en anfallare mest?", o:["I försvaret","På mittfältet","Längst fram","I målet"], a:2},
+    {q:"I vilken klubb spelar Vinícius Júnior?", o:["Barcelona","Real Madrid","PSG","Chelsea"], a:1},
+    {q:"Vilket land är känt för 'sambafotboll'?", o:["Spanien","Italien","Brasilien","Frankrike"], a:2},
+    {q:"Vem vann Ballon d'Or 2024?", o:["Rodri","Vinícius Júnior","Haaland","Bellingham"], a:0},
+    {q:"I vilken klubb spelar unga stjärnan Lamine Yamal?", o:["Real Madrid","FC Barcelona","Atlético Madrid","Bayern München"], a:1},
+    {q:"Vem är känd för firandet 'Siuuu!'?", o:["Messi","Neymar","Cristiano Ronaldo","Zlatan"], a:2},
+    {q:"Varifrån slås en hörna?", o:["Mittlinjen","Straffpunkten","Planens hörn","Mållinjen i mitten"], a:2},
+    {q:"Att göra mål i sitt eget mål kallas...", o:["Bakmål","Självmål","Hemmamål","Felspark"], a:1},
+    {q:"Vilket land vann det allra första VM 1930?", o:["Brasilien","Italien","Uruguay","England"], a:2},
+    {q:"I vilken klubb spelar Erling Haaland?", o:["Manchester United","Manchester City","Liverpool","Arsenal"], a:1},
+    {q:"I vilken klubb spelar Kylian Mbappé?", o:["PSG","Barcelona","Real Madrid","Bayern München"], a:2},
+    {q:"Hur lång är halvtidspausen oftast?", o:["5 minuter","10 minuter","15 minuter","30 minuter"], a:2},
+    {q:"Kan man göra mål direkt på en hörna?", o:["Ja","Nej","Bara med nick","Bara i förlängning"], a:0},
+    {q:"Vilken turnering kämpar Europas landslag om?", o:["Copa América","EM","Afrikanska mästerskapet","Asiatiska cupen"], a:1},
+    {q:"I vilket lands liga spelar Messi nu?", o:["Spanien","Frankrike","Saudiarabien","USA"], a:3},
+    {q:"I vilket lands liga spelar Cristiano Ronaldo nu?", o:["Portugal","Saudiarabien","England","USA"], a:1},
+
+    /* ---------- HEL MATCH: fråga 51–100 (från Dorna FC:s stora quiz + nya) ---------- */
+    {q:"Vem gjorde målet 'Guds hand'?", o:["Pelé","Diego Maradona"], a:1},
+    {q:"Vem har vunnit flest VM som spelare?", o:["Pelé","Cafu"], a:0},
+    {q:"Vem har gjort flest officiella mål genom tiderna?", o:["Cristiano Ronaldo","Lionel Messi"], a:0},
+    {q:"Vem har gjort flest frisparksmål?", o:["Lionel Messi","Juninho Pernambucano"], a:1},
+    {q:"Vem har ALDRIG spelat i Manchester United?", o:["Ronaldinho","Cristiano Ronaldo"], a:0},
+    {q:"Vem har gjort flest nickmål?", o:["Zlatan Ibrahimović","Cristiano Ronaldo"], a:1},
+    {q:"Vem vann Ballon d'Or 2007?", o:["Kaká","Cristiano Ronaldo"], a:0},
+    {q:"Vem har gjort flest mål i El Clásico?", o:["Cristiano Ronaldo","Lionel Messi"], a:1},
+    {q:"Vem gjorde den berömda 'Scorpion Kick'-räddningen?", o:["René Higuita","Jorge Campos"], a:0},
+    {q:"Vem vann VM 2010?", o:["Nederländerna","Spanien"], a:1},
+    {q:"Vem har flest landskamper i världen?", o:["Cristiano Ronaldo","Sergio Ramos"], a:0},
+    {q:"Vem har gjort flest mål för Brasilien?", o:["Pelé","Neymar"], a:1},
+    {q:"Vem av dessa har gjort flest mål för Frankrike?", o:["Olivier Giroud","Thierry Henry"], a:0},
+    {q:"Vem har gjort flest mål för Sverige?", o:["Sven Rydell","Zlatan Ibrahimović"], a:1},
+    {q:"Vem vann VM 1998?", o:["Frankrike","Brasilien"], a:0},
+    {q:"Vilket land arrangerade VM 1994?", o:["Mexiko","USA"], a:1},
+    {q:"Vem har gjort flest mål i Champions League?", o:["Cristiano Ronaldo","Lionel Messi"], a:0},
+    {q:"Vem har flest assist i Champions League?", o:["Lionel Messi","Cristiano Ronaldo"], a:1},
+    {q:"Vem har vunnit flest CL-titlar som spelare?", o:["Francisco Gento","Cristiano Ronaldo"], a:0},
+    {q:"Vem gjorde flest mål under en enda CL-säsong?", o:["Robert Lewandowski","Cristiano Ronaldo"], a:1},
+    {q:"Vilket lag slog Barcelona med 8–2?", o:["Bayern München","PSG"], a:0},
+    {q:"Vilken tränare har vunnit flest CL-titlar?", o:["Pep Guardiola","Carlo Ancelotti"], a:1},
+    {q:"Vem har spelat flest matcher i Champions League?", o:["Cristiano Ronaldo","Iker Casillas"], a:0},
+    {q:"Vilken klubb vann Champions League 2023?", o:["Inter","Manchester City"], a:1},
+    {q:"Vilken klubb vann Champions League 2024?", o:["Real Madrid","Borussia Dortmund"], a:0},
+    {q:"Vilken klubb vann Champions League 2025?", o:["Inter","PSG"], a:1},
+    {q:"Vem har gjort flest mål i Premier League?", o:["Harry Kane","Alan Shearer"], a:1},
+    {q:"Vem har flest assist i Premier League?", o:["Ryan Giggs","Kevin De Bruyne"], a:0},
+    {q:"Vem har spelat flest matcher i Premier League?", o:["Ryan Giggs","Gareth Barry"], a:1},
+    {q:"Vem gjorde det snabbaste hattricket i Premier League?", o:["Sadio Mané","Robbie Fowler"], a:0},
+    {q:"Vem har gjort flest nickmål i Premier League?", o:["Alan Shearer","Peter Crouch"], a:1},
+    {q:"Vilken klubb vann den allra första Premier League-titeln?", o:["Manchester United","Blackburn"], a:0},
+    {q:"Vilket lag gick en hel PL-säsong utan att förlora?", o:["Chelsea","Arsenal"], a:1},
+    {q:"Vem har gjort flest mål på en enda PL-säsong?", o:["Erling Haaland","Mohamed Salah"], a:0},
+    {q:"Hur många hörnflaggor finns på planen?", o:["6","4"], a:1},
+    {q:"Vad betyder VAR?", o:["Video Assistant Referee","Virtual Action Review"], a:0},
+    {q:"Vad heter Europas största klubblagsturnering?", o:["Europa League","Champions League"], a:1},
+    {q:"I vilken svensk klubb började Zlatan sin karriär?", o:["Malmö FF","AIK","Hammarby","IFK Göteborg"], a:0},
+    {q:"Vad heter Sveriges nationalarena i fotboll numera?", o:["Ullevi","Friends Arena","Strawberry Arena","Tele2 Arena"], a:2},
+    {q:"Hur många lag spelar i Allsvenskan?", o:["12","14","16","18"], a:2},
+    {q:"Vem vann Ballon d'Or 2025?", o:["Lamine Yamal","Ousmane Dembélé","Vitinha","Rodri"], a:1},
+    {q:"Vilket land vann dam-VM 2023?", o:["USA","England","Sverige","Spanien"], a:3},
+    {q:"Vad kallas matcherna mellan Barcelona och Real Madrid?", o:["El Derbi","El Clásico","La Batalla","El Grande"], a:1},
+    {q:"I vilken klubb spelar Alexander Isak?", o:["Newcastle","Real Sociedad","Liverpool","Arsenal"], a:2},
+    {q:"Vad händer om det står lika efter förlängning i en cupfinal?", o:["Omspel nästa dag","Straffläggning","Båda vinner","Slantsingling"], a:1},
+    {q:"Hur bred är målburen?", o:["5 meter","6,5 meter","7,32 meter","10 meter"], a:2},
+    {q:"Vilket nummer bar Zlatan i landslaget?", o:["7","9","10","11"], a:2},
+    {q:"Vad kallas Argentinas målvakt som vann VM 2022?", o:["Dibu Martínez","Alisson","Ter Stegen","Courtois"], a:0},
+    {q:"Hur många byten får ett lag oftast göra i en match?", o:["3","5","7","Obegränsat"], a:1},
+    {q:"Vilket land kommer Lamine Yamal från?", o:["Spanien","Marocko","Argentina","Frankrike"], a:0}
+  ];
+
+  const SECONDS_PER_Q = 15;
+
+  /* ---------- säker lagring: localStorage på Vercel, reserv i andra miljöer ---------- */
+  const mem = {};
+  const store = {
+    get(k){
+      try{ const v = window.localStorage.getItem(k); if(v!==null) return JSON.parse(v); }catch(e){}
+      return mem[k] ?? null;
+    },
+    set(k,v){
+      mem[k]=v;
+      try{ window.localStorage.setItem(k, JSON.stringify(v)); }catch(e){}
+      try{ if(window.storage) window.storage.set(k, JSON.stringify(v)); }catch(e){}
+    },
+    async load(k){
+      const local = this.get(k); if(local!==null) return local;
+      try{ if(window.storage){ const r = await window.storage.get(k); return r? JSON.parse(r.value): null; } }catch(e){}
+      return null;
+    }
+  };
+
+  /* ---------- tillstånd ---------- */
+  let mode=50;               // 50 = Halvlek, 100 = Hel match
+  let quiz=[];               // frågorna för vald runda
+  let idx=0, score=0, streak=0, correctCount=0, playerName="";
+  let tickId=null, timeLeft=SECONDS_PER_Q, locked=false;
+  let boards={ "50":[], "100":[] };
+
+  const modeName = m => m===50 ? "HALVLEK" : "HEL MATCH";
+
+  /* ---------- ljud ---------- */
+  let ac=null; let soundOn=true;
+  function beep(f,d,t,g){ if(!soundOn) return; try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(), gn=ac.createGain();
+    o.type=t||"sine"; o.frequency.value=f;
+    gn.gain.setValueAtTime(g||.15, ac.currentTime);
+    gn.gain.exponentialRampToValueAtTime(.001, ac.currentTime+d);
+    o.connect(gn); gn.connect(ac.destination); o.start(); o.stop(ac.currentTime+d);
+  }catch(e){} }
+  const ding=()=>{beep(880,.09); setTimeout(()=>beep(1320,.12),70);};
+  const buzz=()=>beep(150,.25,"square",.08);
+
+  /* ---------- dom ---------- */
+  const $=id=>document.getElementById(id);
+  const screens={start:$("start"), game:$("game"), end:$("end")};
+  function show(n){ for(const s in screens) screens[s].classList.toggle("hidden", s!==n); }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+  function renderLeaderboard(el){
+    const board = boards[String(mode)];
+    if(!board.length){ el.innerHTML='<span style="color:var(--ink-dim)">Inga resultat än — bli först!</span>'; return; }
+    el.innerHTML = board.slice(0,10).map((r,i)=>{
+      const medal = i===0?"🥇":i===1?"🥈":i===2?"🥉":(i+1)+".";
+      const me = r.justSet ? " me":"";
+      return '<div class="lb-row'+me+'"><span class="who">'+medal+' '+escapeHtml(r.name)+'</span><span class="pts">'+r.score+'</span></div>';
+    }).join("");
+  }
+  function refreshStartScreen(){
+    $("home-lb-title").textContent = "🏆 TOPPLISTA — "+modeName(mode)+" (den här enheten)";
+    renderLeaderboard($("home-lb-list"));
+  }
+
+  /* ---------- spelets gång ---------- */
+  function startGame(){
+    playerName = $("name").value.trim() || "Spelare";
+    quiz = QUESTIONS.slice(0, mode);
+    idx=0; score=0; streak=0; correctCount=0;
+    show("game"); nextQuestion();
+  }
+
+  function nextQuestion(){
+    if(idx>=quiz.length){ endGame(); return; }
+    locked=false; timeLeft=SECONDS_PER_Q;
+    const q=quiz[idx];
+    $("qnum").textContent = (idx+1)+"/"+quiz.length;
+    $("streak").textContent = "🔥 "+streak;
+    $("score").textContent = "⭐ "+score;
+    const card=$("qcard"); card.textContent=q.q;
+    card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
+    const opts=$("opts"); opts.innerHTML="";
+    q.o.forEach((text,i)=>{
+      const b=document.createElement("button");
+      b.className="btn opt"; b.textContent=text;
+      b.onclick=()=>answer(b,i);
+      opts.appendChild(b);
+    });
+    $("timebar").style.width="100%";
+    clearInterval(tickId);
+    tickId=setInterval(()=>{
+      timeLeft -= 0.1;
+      $("timebar").style.width = Math.max(timeLeft/SECONDS_PER_Q*100,0)+"%";
+      if(timeLeft<=0){ clearInterval(tickId); timeUp(); }
+    },100);
+  }
+
+  function answer(btn,i){
+    if(locked) return; locked=true; clearInterval(tickId);
+    const q=quiz[idx];
+    if(i===q.a){
+      correctCount++; streak++;
+      score += 10 + Math.ceil(timeLeft) + Math.min(streak,10); // snabbhets- + sviterbonus
+      btn.classList.add("right"); ding();
+      setTimeout(()=>{ idx++; nextQuestion(); }, 450);
+    } else {
+      streak=0;
+      btn.classList.add("wrong"); buzz();
+      [...$("opts").children].forEach((b,j)=>{ if(j===q.a) b.classList.add("right"); });
+      setTimeout(()=>{ idx++; nextQuestion(); }, 1400);
+    }
+  }
+
+  function timeUp(){
+    if(locked) return; locked=true; streak=0; buzz();
+    const q=quiz[idx];
+    [...$("opts").children].forEach((b,j)=>{ if(j===q.a) b.classList.add("right"); });
+    setTimeout(()=>{ idx++; nextQuestion(); }, 1400);
+  }
+
+  function endGame(){
+    clearInterval(tickId);
+    const board = boards[String(mode)];
+    $("r-score").textContent = score;
+    $("r-correct").textContent = correctCount+"/"+quiz.length;
+    board.forEach(r=>delete r.justSet);
+    const entry={name:playerName, score:score, justSet:true};
+    board.push(entry);
+    board.sort((a,b)=>b.score-a.score);
+    boards[String(mode)] = board.slice(0,10);
+    const rank = boards[String(mode)].indexOf(entry);
+    $("newbest").textContent = rank===0 ? "🏆 ETTA PÅ TOPPLISTAN!" :
+                               rank>0   ? "Du är #"+(rank+1)+" på den här enheten!" : "";
+    if(rank===0){ beep(523,.15); setTimeout(()=>beep(659,.15),150); setTimeout(()=>beep(784,.3),300); }
+    store.set("dfc-board-"+mode, boards[String(mode)].map(r=>({name:r.name, score:r.score})));
+    $("end-lb-title").textContent = "🏆 TOPPLISTA — "+modeName(mode)+" (den här enheten)";
+    renderLeaderboard($("end-lb-list"));
+    show("end");
+  }
+
+  /* ---------- kopplingar ---------- */
+  document.querySelectorAll(".mode").forEach(b=>{
+    b.onclick=()=>{
+      document.querySelectorAll(".mode").forEach(x=>x.classList.remove("sel"));
+      b.classList.add("sel");
+      mode = +b.dataset.n;
+      refreshStartScreen();
+    };
+  });
+  $("go").onclick=startGame;
+  $("again").onclick=()=>{ refreshStartScreen(); show("start"); };
+  $("name").addEventListener("keydown", e=>{ if(e.key==="Enter") startGame(); });
+
+  (async function init(){
+    boards["50"]  = (await store.load("dfc-board-50"))  || (await store.load("dfc-board")) || [];
+    boards["100"] = (await store.load("dfc-board-100")) || [];
+    refreshStartScreen();
+  })();
+})();
+</script>
+</body>
+</html>
