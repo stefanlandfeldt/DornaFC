@@ -47,9 +47,14 @@
   #qnum{color:var(--ink-dim);} #streak{color:var(--yellow);} #score{color:var(--cyan);}
   #timebar-wrap{height:12px; background:var(--card); border-radius:8px; overflow:hidden; margin-bottom:12px;}
   #timebar{height:100%; width:100%; background:var(--cyan); border-radius:8px;}
+  #qcat{
+    text-align:center; font-size:13px; font-weight:800; letter-spacing:.12em;
+    color:#0B2818; background:var(--yellow); border-radius:10px;
+    padding:4px 12px; margin:0 auto 8px; width:fit-content;
+  }
   #qcard{
     background:var(--card); border-radius:22px; padding:22px 18px; text-align:center;
-    font-size:24px; font-weight:800; margin-bottom:14px; min-height:120px;
+    font-size:24px; font-weight:800; margin-bottom:14px; min-height:110px;
     display:flex; align-items:center; justify-content:center;
     box-shadow:0 8px 0 #082015;
   }
@@ -103,6 +108,7 @@
       <span id="score">⭐ 0</span>
     </div>
     <div id="timebar-wrap"><div id="timebar"></div></div>
+    <div id="qcat"></div>
     <div id="qcard"></div>
     <div id="opts"></div>
   </div>
@@ -129,113 +135,115 @@
 
   /* ============================================================
      100 frågor i fast ordning — samma för alla.
-     q: fråga, o: svarsalternativ (2 eller 4 st), a: index för rätt svar (0 = första)
+     c: kategori, q: fråga, o: 2 eller 4 svarsalternativ,
+     a: index för rätt svar (0 = första)
      Fråga 1–50 = HALVLEK. Fråga 51–100 = andra halvlek i HEL MATCH.
+     Blandat med tvåvalsfrågor (A/B) och fyravalsfrågor.
      ============================================================ */
   const QUESTIONS = [
     /* ---------- HALVLEK: fråga 1–50 ---------- */
-    {q:"Hur många spelare har ett lag på planen?", o:["9","10","11","12"], a:2},
-    {q:"Hur många meter från målet ligger straffpunkten?", o:["7 m","9 m","11 m","16 m"], a:2},
-    {q:"Vem har vunnit flest Ballon d'Or?", o:["Cristiano Ronaldo","Lionel Messi","Zlatan Ibrahimović","Neymar"], a:1},
-    {q:"Vilket land har vunnit flest VM?", o:["Tyskland","Argentina","Italien","Brasilien"], a:3},
-    {q:"Vem vann VM 2022?", o:["Frankrike","Argentina","Brasilien","England"], a:1},
-    {q:"Vilket land kommer Lionel Messi från?", o:["Spanien","Brasilien","Argentina","Portugal"], a:2},
-    {q:"Vilket land kommer Cristiano Ronaldo från?", o:["Spanien","Portugal","Brasilien","Italien"], a:1},
-    {q:"Vilket land kommer Erling Haaland från?", o:["Sverige","Danmark","Norge","Tyskland"], a:2},
-    {q:"Vilket land kommer Zlatan Ibrahimović från?", o:["Sverige","Norge","Kroatien","Bosnien"], a:0},
-    {q:"Vilket land kommer Kylian Mbappé från?", o:["Belgien","Frankrike","Senegal","Spanien"], a:1},
-    {q:"Hur många minuter är en vanlig fotbollsmatch?", o:["60","80","90","120"], a:2},
-    {q:"Vilken färg har kortet när en spelare blir utvisad?", o:["Gult","Rött","Blått","Svart"], a:1},
-    {q:"Camp Nou är hemmaarena för vilken klubb?", o:["Real Madrid","FC Barcelona","Atlético Madrid","Valencia"], a:1},
-    {q:"Vilken spelare kallas CR7?", o:["Cristiano Ronaldo","Ronaldinho","Casemiro","Rodri"], a:0},
-    {q:"Hur många poäng får man för en vinst i ligan?", o:["1","2","3","5"], a:2},
-    {q:"Vem får ta bollen med händerna i straffområdet?", o:["Kaptenen","Anfallaren","Målvakten","Backen"], a:2},
-    {q:"Att göra 3 mål i samma match kallas...", o:["Trippel","Hattrick","Målregn","Trekick"], a:1},
-    {q:"Vilket land vann EM 2024?", o:["England","Frankrike","Spanien","Italien"], a:2},
-    {q:"Vilken klubb har vunnit flest Champions League-titlar?", o:["Barcelona","Bayern München","Liverpool","Real Madrid"], a:3},
-    {q:"I vilket land spelar Manchester United?", o:["Skottland","England","Irland","Wales"], a:1},
-    {q:"Legendaren Pelé spelade för vilket land?", o:["Argentina","Portugal","Brasilien","Mexiko"], a:2},
-    {q:"Diego Maradona spelade för vilket land?", o:["Argentina","Brasilien","Uruguay","Chile"], a:0},
-    {q:"Vilken av dessa spelare är målvakt?", o:["Alisson","Messi","Haaland","Mbappé"], a:0},
-    {q:"Hur många halvlekar har en fotbollsmatch?", o:["1","2","3","4"], a:1},
-    {q:"När bollen går över sidlinjen blir det...", o:["Hörna","Inspark","Inkast","Straff"], a:2},
-    {q:"Vilket land kommer Neymar från?", o:["Portugal","Brasilien","Spanien","Colombia"], a:1},
-    {q:"Allianz Arena är hemmaarena för vilken klubb?", o:["Borussia Dortmund","Bayern München","Juventus","PSG"], a:1},
-    {q:"Vem har gjort flest mål i VM-historien?", o:["Pelé","Ronaldo","Miroslav Klose","Messi"], a:2},
-    {q:"Vad är en 'tunnel'?", o:["Ett nickmål","Bollen mellan benen på motståndaren","Ett långskott","En glidtackling"], a:1},
-    {q:"Vilket land arrangerade VM 2022?", o:["Ryssland","USA","Qatar","Japan"], a:2},
-    {q:"Vilket land kommer Mohamed Salah från?", o:["Marocko","Egypten","Nigeria","Tunisien"], a:1},
-    {q:"I vilken engelsk klubb blev Salah superstjärna?", o:["Arsenal","Chelsea","Liverpool","Manchester City"], a:2},
-    {q:"Vad hjälper VAR domaren med?", o:["Titta på videorepriser","Ta tid på matchen","Räkna hörnor","Välja boll"], a:0},
-    {q:"Hur många VM har Messi vunnit?", o:["0","1","2","3"], a:1},
-    {q:"Var på planen spelar en anfallare mest?", o:["I försvaret","På mittfältet","Längst fram","I målet"], a:2},
-    {q:"I vilken klubb spelar Vinícius Júnior?", o:["Barcelona","Real Madrid","PSG","Chelsea"], a:1},
-    {q:"Vilket land är känt för 'sambafotboll'?", o:["Spanien","Italien","Brasilien","Frankrike"], a:2},
-    {q:"Vem vann Ballon d'Or 2024?", o:["Rodri","Vinícius Júnior","Haaland","Bellingham"], a:0},
-    {q:"I vilken klubb spelar unga stjärnan Lamine Yamal?", o:["Real Madrid","FC Barcelona","Atlético Madrid","Bayern München"], a:1},
-    {q:"Vem är känd för firandet 'Siuuu!'?", o:["Messi","Neymar","Cristiano Ronaldo","Zlatan"], a:2},
-    {q:"Varifrån slås en hörna?", o:["Mittlinjen","Straffpunkten","Planens hörn","Mållinjen i mitten"], a:2},
-    {q:"Att göra mål i sitt eget mål kallas...", o:["Bakmål","Självmål","Hemmamål","Felspark"], a:1},
-    {q:"Vilket land vann det allra första VM 1930?", o:["Brasilien","Italien","Uruguay","England"], a:2},
-    {q:"I vilken klubb spelar Erling Haaland?", o:["Manchester United","Manchester City","Liverpool","Arsenal"], a:1},
-    {q:"I vilken klubb spelar Kylian Mbappé?", o:["PSG","Barcelona","Real Madrid","Bayern München"], a:2},
-    {q:"Hur lång är halvtidspausen oftast?", o:["5 minuter","10 minuter","15 minuter","30 minuter"], a:2},
-    {q:"Kan man göra mål direkt på en hörna?", o:["Ja","Nej","Bara med nick","Bara i förlängning"], a:0},
-    {q:"Vilken turnering kämpar Europas landslag om?", o:["Copa América","EM","Afrikanska mästerskapet","Asiatiska cupen"], a:1},
-    {q:"I vilket lands liga spelar Messi nu?", o:["Spanien","Frankrike","Saudiarabien","USA"], a:3},
-    {q:"I vilket lands liga spelar Cristiano Ronaldo nu?", o:["Portugal","Saudiarabien","England","USA"], a:1},
+    {c:"REGLER", q:"Hur många spelare har ett lag på planen?", o:["9","10","11","12"], a:2},
+    {c:"STJÄRNOR", q:"Vem har vunnit flest Ballon d'Or?", o:["Cristiano Ronaldo","Lionel Messi"], a:1},
+    {c:"REGLER", q:"Hur många meter från målet ligger straffpunkten?", o:["7 m","9 m","11 m","16 m"], a:2},
+    {c:"VM", q:"Vilket land har vunnit flest VM?", o:["Tyskland","Argentina","Italien","Brasilien"], a:3},
+    {c:"ÅLDER", q:"Vem är äldst?", o:["Messi","Cristiano Ronaldo"], a:1},
+    {c:"VM", q:"Vem vann VM 2022?", o:["Frankrike","Argentina","Brasilien","England"], a:1},
+    {c:"STJÄRNOR", q:"Vilket land kommer Lionel Messi från?", o:["Spanien","Brasilien","Argentina","Portugal"], a:2},
+    {c:"KLUBBAR", q:"I vilken klubb spelade Messi nästan hela karriären?", o:["Real Madrid","FC Barcelona"], a:1},
+    {c:"STJÄRNOR", q:"Vilket land kommer Cristiano Ronaldo från?", o:["Spanien","Portugal","Brasilien","Italien"], a:1},
+    {c:"PENGAR", q:"Vem är världens dyraste spelare genom tiderna?", o:["Neymar","Mbappé","Coutinho","Ousmane Dembélé"], a:0},
+    {c:"STJÄRNOR", q:"Vilket land kommer Erling Haaland från?", o:["Sverige","Danmark","Norge","Tyskland"], a:2},
+    {c:"STJÄRNOR", q:"Vilket land kommer Zlatan Ibrahimović från?", o:["Sverige","Norge","Kroatien","Bosnien"], a:0},
+    {c:"REGLER", q:"Hur många minuter är en vanlig fotbollsmatch?", o:["60","80","90","120"], a:2},
+    {c:"PENGAR", q:"Vilken klubb köpte Neymar för rekordsumman 222 miljoner euro?", o:["Real Madrid","PSG"], a:1},
+    {c:"REGLER", q:"Vilken färg har kortet när en spelare blir utvisad?", o:["Gult","Rött","Blått","Svart"], a:1},
+    {c:"KLUBBAR", q:"Camp Nou är hemmaarena för vilken klubb?", o:["Real Madrid","FC Barcelona","Atlético Madrid","Valencia"], a:1},
+    {c:"STJÄRNOR", q:"Vilken spelare kallas CR7?", o:["Cristiano Ronaldo","Ronaldinho","Casemiro","Rodri"], a:0},
+    {c:"ÅLDER", q:"Hur gammal är Zlatan i år (2026)?", o:["38","41","44","50"], a:2},
+    {c:"REGLER", q:"Hur många poäng får man för en vinst i ligan?", o:["1","2","3","5"], a:2},
+    {c:"REGLER", q:"Vem får ta bollen med händerna i straffområdet?", o:["Kaptenen","Anfallaren","Målvakten","Backen"], a:2},
+    {c:"REGLER", q:"Att göra 3 mål i samma match kallas...", o:["Trippel","Hattrick","Målregn","Trekick"], a:1},
+    {c:"EM", q:"Vilket land vann EM 2024?", o:["England","Frankrike","Spanien","Italien"], a:2},
+    {c:"CHAMPIONS LEAGUE", q:"Vilken klubb har vunnit flest Champions League-titlar?", o:["Barcelona","Bayern München","Liverpool","Real Madrid"], a:3},
+    {c:"LEGENDER", q:"Vem gjorde målet 'Guds hand'?", o:["Pelé","Diego Maradona"], a:1},
+    {c:"KLUBBAR", q:"I vilket land spelar Manchester United?", o:["Skottland","England","Irland","Wales"], a:1},
+    {c:"LEGENDER", q:"Legendaren Pelé spelade för vilket land?", o:["Argentina","Portugal","Brasilien","Mexiko"], a:2},
+    {c:"STJÄRNOR", q:"Vilken av dessa spelare är målvakt?", o:["Alisson","Messi","Haaland","Mbappé"], a:0},
+    {c:"REGLER", q:"När bollen går över sidlinjen blir det...", o:["Hörna","Inspark","Inkast","Straff"], a:2},
+    {c:"KLUBBAR", q:"Vilken klubb spelade Zlatan för i England?", o:["Chelsea","Manchester United"], a:1},
+    {c:"KLUBBAR", q:"Allianz Arena är hemmaarena för vilken klubb?", o:["Borussia Dortmund","Bayern München","Juventus","PSG"], a:1},
+    {c:"VM", q:"Vem har gjort flest mål i VM-historien?", o:["Pelé","Ronaldo","Miroslav Klose","Messi"], a:2},
+    {c:"REGLER", q:"Vad är en 'tunnel'?", o:["Ett nickmål","Bollen mellan benen på motståndaren","Ett långskott","En glidtackling"], a:1},
+    {c:"VM", q:"Vilket land arrangerade VM 2022?", o:["Ryssland","USA","Qatar","Japan"], a:2},
+    {c:"STJÄRNOR", q:"Vilket land kommer Mohamed Salah från?", o:["Marocko","Egypten","Nigeria","Tunisien"], a:1},
+    {c:"KLUBBAR", q:"I vilken engelsk klubb blev Salah superstjärna?", o:["Liverpool","Chelsea"], a:0},
+    {c:"REGLER", q:"Vad hjälper VAR domaren med?", o:["Titta på videorepriser","Ta tid på matchen","Räkna hörnor","Välja boll"], a:0},
+    {c:"VM", q:"Hur många VM har Messi vunnit?", o:["0","1","2","3"], a:1},
+    {c:"KLUBBAR", q:"I vilken klubb spelar Vinícius Júnior?", o:["Barcelona","Real Madrid","PSG","Chelsea"], a:1},
+    {c:"ÅLDER", q:"Hur gammal var Lamine Yamal när EM 2024 startade?", o:["16","19","21","23"], a:0},
+    {c:"STJÄRNOR", q:"Vem vann Ballon d'Or 2024?", o:["Rodri","Vinícius Júnior","Haaland","Bellingham"], a:0},
+    {c:"KLUBBAR", q:"I vilken klubb spelar unga stjärnan Lamine Yamal?", o:["Real Madrid","FC Barcelona","Atlético Madrid","Bayern München"], a:1},
+    {c:"STJÄRNOR", q:"Vem är känd för firandet 'Siuuu!'?", o:["Messi","Neymar","Cristiano Ronaldo","Zlatan"], a:2},
+    {c:"REGLER", q:"Varifrån slås en hörna?", o:["Mittlinjen","Straffpunkten","Planens hörn","Mållinjen i mitten"], a:2},
+    {c:"REGLER", q:"Att göra mål i sitt eget mål kallas...", o:["Bakmål","Självmål","Hemmamål","Felspark"], a:1},
+    {c:"VM", q:"Vilket land vann det allra första VM 1930?", o:["Brasilien","Italien","Uruguay","England"], a:2},
+    {c:"KLUBBAR", q:"I vilken klubb spelar Erling Haaland?", o:["Manchester United","Manchester City","Liverpool","Arsenal"], a:1},
+    {c:"KLUBBAR", q:"I vilken klubb spelar Kylian Mbappé?", o:["PSG","Barcelona","Real Madrid","Bayern München"], a:2},
+    {c:"REGLER", q:"Hur lång är halvtidspausen oftast?", o:["5 minuter","10 minuter","15 minuter","30 minuter"], a:2},
+    {c:"REGLER", q:"Kan man göra mål direkt på en hörna?", o:["Ja","Nej","Bara med nick","Bara i förlängning"], a:0},
+    {c:"KLUBBAR", q:"I vilket lands liga spelar Messi nu?", o:["Spanien","Frankrike","Saudiarabien","USA"], a:3},
 
-    /* ---------- HEL MATCH: fråga 51–100 (från Dorna FC:s stora quiz + nya) ---------- */
-    {q:"Vem gjorde målet 'Guds hand'?", o:["Pelé","Diego Maradona"], a:1},
-    {q:"Vem har vunnit flest VM som spelare?", o:["Pelé","Cafu"], a:0},
-    {q:"Vem har gjort flest officiella mål genom tiderna?", o:["Cristiano Ronaldo","Lionel Messi"], a:0},
-    {q:"Vem har gjort flest frisparksmål?", o:["Lionel Messi","Juninho Pernambucano"], a:1},
-    {q:"Vem har ALDRIG spelat i Manchester United?", o:["Ronaldinho","Cristiano Ronaldo"], a:0},
-    {q:"Vem har gjort flest nickmål?", o:["Zlatan Ibrahimović","Cristiano Ronaldo"], a:1},
-    {q:"Vem vann Ballon d'Or 2007?", o:["Kaká","Cristiano Ronaldo"], a:0},
-    {q:"Vem har gjort flest mål i El Clásico?", o:["Cristiano Ronaldo","Lionel Messi"], a:1},
-    {q:"Vem gjorde den berömda 'Scorpion Kick'-räddningen?", o:["René Higuita","Jorge Campos"], a:0},
-    {q:"Vem vann VM 2010?", o:["Nederländerna","Spanien"], a:1},
-    {q:"Vem har flest landskamper i världen?", o:["Cristiano Ronaldo","Sergio Ramos"], a:0},
-    {q:"Vem har gjort flest mål för Brasilien?", o:["Pelé","Neymar"], a:1},
-    {q:"Vem av dessa har gjort flest mål för Frankrike?", o:["Olivier Giroud","Thierry Henry"], a:0},
-    {q:"Vem har gjort flest mål för Sverige?", o:["Sven Rydell","Zlatan Ibrahimović"], a:1},
-    {q:"Vem vann VM 1998?", o:["Frankrike","Brasilien"], a:0},
-    {q:"Vilket land arrangerade VM 1994?", o:["Mexiko","USA"], a:1},
-    {q:"Vem har gjort flest mål i Champions League?", o:["Cristiano Ronaldo","Lionel Messi"], a:0},
-    {q:"Vem har flest assist i Champions League?", o:["Lionel Messi","Cristiano Ronaldo"], a:1},
-    {q:"Vem har vunnit flest CL-titlar som spelare?", o:["Francisco Gento","Cristiano Ronaldo"], a:0},
-    {q:"Vem gjorde flest mål under en enda CL-säsong?", o:["Robert Lewandowski","Cristiano Ronaldo"], a:1},
-    {q:"Vilket lag slog Barcelona med 8–2?", o:["Bayern München","PSG"], a:0},
-    {q:"Vilken tränare har vunnit flest CL-titlar?", o:["Pep Guardiola","Carlo Ancelotti"], a:1},
-    {q:"Vem har spelat flest matcher i Champions League?", o:["Cristiano Ronaldo","Iker Casillas"], a:0},
-    {q:"Vilken klubb vann Champions League 2023?", o:["Inter","Manchester City"], a:1},
-    {q:"Vilken klubb vann Champions League 2024?", o:["Real Madrid","Borussia Dortmund"], a:0},
-    {q:"Vilken klubb vann Champions League 2025?", o:["Inter","PSG"], a:1},
-    {q:"Vem har gjort flest mål i Premier League?", o:["Harry Kane","Alan Shearer"], a:1},
-    {q:"Vem har flest assist i Premier League?", o:["Ryan Giggs","Kevin De Bruyne"], a:0},
-    {q:"Vem har spelat flest matcher i Premier League?", o:["Ryan Giggs","Gareth Barry"], a:1},
-    {q:"Vem gjorde det snabbaste hattricket i Premier League?", o:["Sadio Mané","Robbie Fowler"], a:0},
-    {q:"Vem har gjort flest nickmål i Premier League?", o:["Alan Shearer","Peter Crouch"], a:1},
-    {q:"Vilken klubb vann den allra första Premier League-titeln?", o:["Manchester United","Blackburn"], a:0},
-    {q:"Vilket lag gick en hel PL-säsong utan att förlora?", o:["Chelsea","Arsenal"], a:1},
-    {q:"Vem har gjort flest mål på en enda PL-säsong?", o:["Erling Haaland","Mohamed Salah"], a:0},
-    {q:"Hur många hörnflaggor finns på planen?", o:["6","4"], a:1},
-    {q:"Vad betyder VAR?", o:["Video Assistant Referee","Virtual Action Review"], a:0},
-    {q:"Vad heter Europas största klubblagsturnering?", o:["Europa League","Champions League"], a:1},
-    {q:"I vilken svensk klubb började Zlatan sin karriär?", o:["Malmö FF","AIK","Hammarby","IFK Göteborg"], a:0},
-    {q:"Vad heter Sveriges nationalarena i fotboll numera?", o:["Ullevi","Friends Arena","Strawberry Arena","Tele2 Arena"], a:2},
-    {q:"Hur många lag spelar i Allsvenskan?", o:["12","14","16","18"], a:2},
-    {q:"Vem vann Ballon d'Or 2025?", o:["Lamine Yamal","Ousmane Dembélé","Vitinha","Rodri"], a:1},
-    {q:"Vilket land vann dam-VM 2023?", o:["USA","England","Sverige","Spanien"], a:3},
-    {q:"Vad kallas matcherna mellan Barcelona och Real Madrid?", o:["El Derbi","El Clásico","La Batalla","El Grande"], a:1},
-    {q:"I vilken klubb spelar Alexander Isak?", o:["Newcastle","Real Sociedad","Liverpool","Arsenal"], a:2},
-    {q:"Vad händer om det står lika efter förlängning i en cupfinal?", o:["Omspel nästa dag","Straffläggning","Båda vinner","Slantsingling"], a:1},
-    {q:"Hur bred är målburen?", o:["5 meter","6,5 meter","7,32 meter","10 meter"], a:2},
-    {q:"Vilket nummer bar Zlatan i landslaget?", o:["7","9","10","11"], a:2},
-    {q:"Vad kallas Argentinas målvakt som vann VM 2022?", o:["Dibu Martínez","Alisson","Ter Stegen","Courtois"], a:0},
-    {q:"Hur många byten får ett lag oftast göra i en match?", o:["3","5","7","Obegränsat"], a:1},
-    {q:"Vilket land kommer Lamine Yamal från?", o:["Spanien","Marocko","Argentina","Frankrike"], a:0}
+    /* ---------- HEL MATCH: fråga 51–100 ---------- */
+    {c:"LEGENDER", q:"Vem har vunnit flest VM som spelare?", o:["Pelé","Cafu"], a:0},
+    {c:"LEGENDER", q:"Vem har gjort flest officiella mål genom tiderna?", o:["Cristiano Ronaldo","Lionel Messi"], a:0},
+    {c:"LEGENDER", q:"Vem har gjort flest frisparksmål?", o:["Lionel Messi","Juninho Pernambucano"], a:1},
+    {c:"LEGENDER", q:"Vem har ALDRIG spelat i Manchester United?", o:["Ronaldinho","Cristiano Ronaldo"], a:0},
+    {c:"LEGENDER", q:"Vem har gjort flest nickmål?", o:["Zlatan Ibrahimović","Cristiano Ronaldo"], a:1},
+    {c:"LEGENDER", q:"Vem vann Ballon d'Or 2007?", o:["Kaká","Cristiano Ronaldo"], a:0},
+    {c:"LEGENDER", q:"Vem har gjort flest mål i El Clásico?", o:["Cristiano Ronaldo","Lionel Messi"], a:1},
+    {c:"LEGENDER", q:"Vem gjorde den berömda 'Scorpion Kick'-räddningen?", o:["René Higuita","Jorge Campos"], a:0},
+    {c:"VM", q:"Vem vann VM 2010?", o:["Nederländerna","Spanien"], a:1},
+    {c:"LEGENDER", q:"Vem har flest landskamper i världen?", o:["Cristiano Ronaldo","Sergio Ramos"], a:0},
+    {c:"LEGENDER", q:"Vem har gjort flest mål för Brasilien?", o:["Pelé","Neymar"], a:1},
+    {c:"SVERIGE", q:"Vem har gjort flest mål för Sverige?", o:["Sven Rydell","Zlatan Ibrahimović"], a:1},
+    {c:"VM", q:"Vem vann VM 1998?", o:["Frankrike","Brasilien"], a:0},
+    {c:"CHAMPIONS LEAGUE", q:"Vem har gjort flest mål i Champions League?", o:["Cristiano Ronaldo","Lionel Messi"], a:0},
+    {c:"CHAMPIONS LEAGUE", q:"Vem har vunnit flest CL-titlar som spelare?", o:["Francisco Gento","Cristiano Ronaldo"], a:0},
+    {c:"CHAMPIONS LEAGUE", q:"Vem gjorde flest mål under en enda CL-säsong?", o:["Robert Lewandowski","Cristiano Ronaldo"], a:1},
+    {c:"CHAMPIONS LEAGUE", q:"Vilket lag slog Barcelona med 8–2?", o:["Bayern München","PSG"], a:0},
+    {c:"CHAMPIONS LEAGUE", q:"Vilken tränare har vunnit flest CL-titlar?", o:["Pep Guardiola","Carlo Ancelotti"], a:1},
+    {c:"CHAMPIONS LEAGUE", q:"Vem har spelat flest matcher i Champions League?", o:["Cristiano Ronaldo","Iker Casillas"], a:0},
+    {c:"CHAMPIONS LEAGUE", q:"Vilken klubb vann Champions League 2023?", o:["Inter","Manchester City"], a:1},
+    {c:"CHAMPIONS LEAGUE", q:"Vilken klubb vann Champions League 2024?", o:["Real Madrid","Borussia Dortmund"], a:0},
+    {c:"CHAMPIONS LEAGUE", q:"Vilken klubb vann Champions League 2025?", o:["Inter","PSG"], a:1},
+    {c:"PREMIER LEAGUE", q:"Vem har gjort flest mål i Premier League?", o:["Harry Kane","Alan Shearer"], a:1},
+    {c:"PREMIER LEAGUE", q:"Vem har flest assist i Premier League?", o:["Ryan Giggs","Kevin De Bruyne"], a:0},
+    {c:"PREMIER LEAGUE", q:"Vilket lag gick en hel PL-säsong utan att förlora?", o:["Chelsea","Arsenal"], a:1},
+    {c:"PREMIER LEAGUE", q:"Vem har gjort flest mål på en enda PL-säsong?", o:["Erling Haaland","Mohamed Salah"], a:0},
+    {c:"KLUBBAR", q:"Thierry Henry var legend i vilken engelsk klubb?", o:["Chelsea","Arsenal"], a:1},
+    {c:"KLUBBAR", q:"David Beckham slog igenom i vilken klubb?", o:["Manchester United","Real Madrid","LA Galaxy","PSG"], a:0},
+    {c:"KLUBBAR", q:"Vilken klubb spelade Zlatan för i USA?", o:["Inter Miami","LA Galaxy"], a:1},
+    {c:"KLUBBAR", q:"Ronaldinho trollade i vilken spansk klubb?", o:["Real Madrid","FC Barcelona"], a:1},
+    {c:"PENGAR", q:"Ungefär hur mycket kostade Neymar när han blev världens dyraste?", o:["22 miljoner euro","55 miljoner euro","222 miljoner euro","2 miljarder euro"], a:2},
+    {c:"PENGAR", q:"Vilken klubb köpte Alexander Isak för brittiskt rekord 2025?", o:["Liverpool","Arsenal"], a:0},
+    {c:"SVERIGE", q:"I vilken svensk klubb började Zlatan sin karriär?", o:["Malmö FF","AIK","Hammarby","IFK Göteborg"], a:0},
+    {c:"SVERIGE", q:"Vad heter Sveriges nationalarena i fotboll numera?", o:["Ullevi","Friends Arena","Strawberry Arena","Tele2 Arena"], a:2},
+    {c:"SVERIGE", q:"Hur många lag spelar i Allsvenskan?", o:["12","14","16","18"], a:2},
+    {c:"STJÄRNOR", q:"Vem vann Ballon d'Or 2025?", o:["Lamine Yamal","Ousmane Dembélé","Vitinha","Rodri"], a:1},
+    {c:"VM", q:"Vilket land vann dam-VM 2023?", o:["USA","England","Sverige","Spanien"], a:3},
+    {c:"KLUBBAR", q:"Vad kallas matcherna mellan Barcelona och Real Madrid?", o:["El Derbi","El Clásico","La Batalla","El Grande"], a:1},
+    {c:"REGLER", q:"Vad händer om det står lika efter förlängning i en cupfinal?", o:["Omspel nästa dag","Straffläggning","Båda vinner","Slantsingling"], a:1},
+    {c:"REGLER", q:"Hur bred är målburen?", o:["5 meter","6,5 meter","7,32 meter","10 meter"], a:2},
+    {c:"SVERIGE", q:"Vilket nummer bar Zlatan i landslaget?", o:["7","9","10","11"], a:2},
+    {c:"VM", q:"Vad kallas Argentinas målvakt som vann VM 2022?", o:["Dibu Martínez","Alisson","Ter Stegen","Courtois"], a:0},
+    {c:"REGLER", q:"Hur många byten får ett lag oftast göra i en match?", o:["3","5","7","Obegränsat"], a:1},
+    {c:"STJÄRNOR", q:"Vilket land kommer Lamine Yamal från?", o:["Spanien","Marocko","Argentina","Frankrike"], a:0},
+    {c:"ÅLDER", q:"Vem är yngst?", o:["Mbappé","Lamine Yamal","Haaland","Bellingham"], a:1},
+    {c:"ÅLDER", q:"Hur gammal är Messi i år (2026)?", o:["29","35","39","42"], a:2},
+    {c:"ÅLDER", q:"Hur gammal är Cristiano Ronaldo i år (2026)?", o:["31","36","41","45"], a:2},
+    {c:"CHAMPIONS LEAGUE", q:"Vad heter Europas största klubblagsturnering?", o:["Europa League","Champions League"], a:1},
+    {c:"VM", q:"Vilket land arrangerade VM 1994?", o:["Mexiko","USA"], a:1},
+    {c:"REGLER", q:"Hur många huvuddomare dömer en fotbollsmatch?", o:["1","2"], a:0}
   ];
 
   const SECONDS_PER_Q = 15;
@@ -316,6 +324,7 @@
     $("qnum").textContent = (idx+1)+"/"+quiz.length;
     $("streak").textContent = "🔥 "+streak;
     $("score").textContent = "⭐ "+score;
+    $("qcat").textContent = q.c || "FOTBOLL";
     const card=$("qcard"); card.textContent=q.q;
     card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
     const opts=$("opts"); opts.innerHTML="";
